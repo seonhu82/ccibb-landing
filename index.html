@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCIBB — 시시비비 자동매매 시스템</title>
+  <meta name="description" content="CCIBB는 CCI와 볼린저밴드 등 기술적 지표를 기반으로 한국 및 미국 주식 자동매매를 수행하는 시스템입니다. KIS API 기반 사적 베타 운영 중." />
+  <meta property="og:title" content="CCIBB — 시시비비 자동매매 시스템" />
+  <meta property="og:description" content="기술적 지표 기반 한국·미국 주식 자동매매. Private Beta." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23111'/%3E%3Ctext x='50' y='65' font-family='monospace' font-size='42' font-weight='bold' text-anchor='middle' fill='%23fff'%3EC%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --bg-2: #131826;
+      --fg: #e8eef7;
+      --fg-dim: #8893a8;
+      --accent: #f5c542;
+      --bull: #e23b3b;     /* 한국 양봉 빨강 */
+      --bear: #1a73e8;     /* 한국 음봉 파랑 */
+      --border: #25304a;
+      --green: #3ecf8e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo",
+                   "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 60px 24px;
+    }
+
+    /* ─── 헤더 ─── */
+    .hero {
+      text-align: center;
+      padding: 40px 0 60px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 24px;
+      font-family: "JetBrains Mono", "Menlo", "Consolas", monospace;
+      font-size: 72px;
+      font-weight: 800;
+      letter-spacing: -2px;
+    }
+    .logo-letter { color: var(--fg); }
+    /* I = 캔들스틱 (위 양봉 빨강, 아래 음봉 파랑) */
+    .logo-candle {
+      position: relative;
+      display: inline-block;
+      width: 26px;
+      height: 76px;
+      vertical-align: middle;
+      margin: 0 2px;
+    }
+    .logo-candle::before {
+      /* 위쪽 윗꼬리 */
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 2px;
+      height: 12px;
+      background: var(--bull);
+      transform: translateX(-50%);
+    }
+    .logo-candle::after {
+      /* 아래쪽 아랫꼬리 */
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 2px;
+      height: 12px;
+      background: var(--bear);
+      transform: translateX(-50%);
+    }
+    .logo-candle .body {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 12px;
+      bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .logo-candle .body .up {
+      flex: 1;
+      background: var(--bull);
+    }
+    .logo-candle .body .down {
+      flex: 1;
+      background: var(--bear);
+    }
+
+    .tagline-ko {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--fg);
+    }
+    .tagline-en {
+      font-size: 14px;
+      color: var(--fg-dim);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      background: rgba(245, 197, 66, 0.1);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* ─── 섹션 ─── */
+    .section {
+      padding: 50px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .section:last-of-type { border-bottom: none; }
+    .section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--accent);
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+    .section-heading {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: var(--fg);
+    }
+    .section p {
+      color: var(--fg-dim);
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+    .section p strong { color: var(--fg); }
+
+    /* ─── 이름 풀이 ─── */
+    .name-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 24px;
+    }
+    .name-card {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+    }
+    .name-card .title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+    .name-card .body {
+      font-size: 14px;
+      color: var(--fg-dim);
+      line-height: 1.6;
+    }
+
+    /* ─── 기능 그리드 ─── */
+    .features {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .feature {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px;
+    }
+    .feature .icon {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+    .feature .name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--fg);
+      margin-bottom: 4px;
+    }
+    .feature .desc {
+      font-size: 13px;
+      color: var(--fg-dim);
+    }
+
+    /* ─── 기술 스택 ─── */
+    .tech-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .tech-tag {
+      padding: 6px 12px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 13px;
+      color: var(--fg-dim);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    /* ─── 연락처 ─── */
+    .contact {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .contact a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--fg);
+      font-weight: 500;
+      font-size: 14px;
+      transition: all 0.15s;
+    }
+    .contact a:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    /* ─── 푸터 ─── */
+    footer {
+      text-align: center;
+      padding: 40px 0 20px;
+      font-size: 12px;
+      color: var(--fg-dim);
+    }
+    footer .powered {
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* ─── 모바일 ─── */
+    @media (max-width: 640px) {
+      .container { padding: 40px 16px; }
+      .logo-wrap { font-size: 56px; }
+      .logo-candle { width: 20px; height: 60px; }
+      .logo-candle::before, .logo-candle::after { height: 9px; }
+      .logo-candle .body { top: 9px; bottom: 9px; }
+      .tagline-ko { font-size: 22px; }
+      .name-grid, .features { grid-template-columns: 1fr; }
+      .section-heading { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- ─── 헤더 ─── -->
+    <header class="hero">
+      <div class="logo-wrap">
+        <span class="logo-letter">C</span>
+        <span class="logo-letter">C</span>
+        <span class="logo-candle">
+          <span class="body">
+            <span class="up"></span>
+            <span class="down"></span>
+          </span>
+        </span>
+        <span class="logo-letter">B</span>
+        <span class="logo-letter">B</span>
+      </div>
+      <h1 class="tagline-ko">시시비비(是是非非) 자동매매 시스템</h1>
+      <div class="tagline-en">Algorithmic Trading System for KR/US Equities &amp; Crypto</div>
+      <span class="status-badge">● Private Beta · Internal Testing</span>
+    </header>
+
+    <!-- ─── 이름의 의미 ─── -->
+    <section class="section">
+      <div class="section-title">About the Name</div>
+      <h2 class="section-heading">CCIBB의 두 가지 의미</h2>
+      <p>
+        <strong>CCIBB</strong>는 두 가지 의미를 동시에 담고 있습니다.
+        하나는 시스템이 사용하는 핵심 기술 지표이고, 다른 하나는 그 지표가 수행하는 역할에 대한 한국어 표현입니다.
+      </p>
+      <div class="name-grid">
+        <div class="name-card">
+          <div class="title">기술적 의미</div>
+          <div class="body">
+            <strong>CCI</strong> (Commodity Channel Index) +<br />
+            <strong>BB</strong> (Bollinger Bands)<br /><br />
+            시스템 초기 설계 시 두 지표를 핵심 진입/청산 시그널로 사용한 데서 유래.
+          </div>
+        </div>
+        <div class="name-card">
+          <div class="title">한국어 의미</div>
+          <div class="body">
+            <strong>시시비비</strong> (是是非非)<br />
+            "옳고 그름을 가린다"<br /><br />
+            기술 지표를 통해 매수와 매도의 옳고 그름을 판단한다는
+            철학을 담고 있음.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── 기능 ─── -->
+    <section class="section">
+      <div class="section-title">Features</div>
+      <h2 class="section-heading">주요 기능</h2>
+      <p>
+        한국 주식 시장(KRX)을 중심으로 미국 주식과 암호화폐를 함께 운용할 수 있는
+        통합 자동매매 시스템입니다.
+      </p>
+      <div class="features">
+        <div class="feature">
+          <div class="icon">📊</div>
+          <div class="name">기술 지표 기반 신호</div>
+          <div class="desc">다중 지표 컨센서스로 진입/청산 판단</div>
+        </div>
+        <div class="feature">
+          <div class="icon">⏱</div>
+          <div class="name">멀티 타임프레임 분석</div>
+          <div class="desc">5분, 15분, 1시간, 4시간, 일봉 동시 분석</div>
+        </div>
+        <div class="feature">
+          <div class="icon">🛡</div>
+          <div class="name">시장 방어 로직</div>
+          <div class="desc">시장 위험 감지 및 자동 포지션 보호</div>
+        </div>
+        <div class="feature">
+          <div class="icon">📈</div>
+          <div class="name">백테스트 및 매매일지</div>
+          <div class="desc">과거 데이터 검증 및 매매 기록 관리</div>
+        </div>
+        <div class="feature">
+          <div class="icon">🪙</div>
+          <div class="name">멀티 자산 운용</div>
+          <div class="desc">한국/미국 주식 + 암호화폐 통합 관리</div>
+        </div>
+        <div class="feature">
+          <div class="icon">🔔</div>
+          <div class="name">실시간 알림</div>
+          <div class="desc">매매 이벤트 및 시장 상황 즉시 알림</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── 기술 스택 ─── -->
+    <section class="section">
+      <div class="section-title">Tech Stack</div>
+      <h2 class="section-heading">사용 기술</h2>
+      <p>
+        타입 안전성과 실시간성을 중시한 풀스택 TypeScript 환경에서 개발되었습니다.
+      </p>
+      <div class="tech-list">
+        <span class="tech-tag">TypeScript</span>
+        <span class="tech-tag">React</span>
+        <span class="tech-tag">Node.js / Express</span>
+        <span class="tech-tag">SQLite</span>
+        <span class="tech-tag">KIS Open API</span>
+        <span class="tech-tag">Upbit API</span>
+        <span class="tech-tag">WebSocket</span>
+        <span class="tech-tag">PM2</span>
+        <span class="tech-tag">TradingView Charting Library</span>
+      </div>
+    </section>
+
+    <!-- ─── 상태 ─── -->
+    <section class="section">
+      <div class="section-title">Status</div>
+      <h2 class="section-heading">현재 진행 상황</h2>
+      <p>
+        CCIBB는 <strong>Private Beta</strong> 단계로 내부 테스트 중입니다.
+        실제 애플리케이션은 인증 뒤에 있으며, 일반 공개는 미정입니다.
+        본 페이지는 프로젝트 소개와 향후 라이브러리 통합 계획을 위한 공개 랜딩입니다.
+      </p>
+      <p>
+        TradingView Charting Library의 통합을 통해, 내부 운용자에게
+        전문가 수준의 차트 인터페이스를 제공할 예정입니다.
+      </p>
+    </section>
+
+    <!-- ─── 연락처 ─── -->
+    <section class="section">
+      <div class="section-title">Contact</div>
+      <h2 class="section-heading">문의</h2>
+      <p>프로젝트 관련 문의는 아래 채널로 부탁드립니다.</p>
+      <div class="contact">
+        <a href="https://github.com/seonhu82" target="_blank" rel="noopener">
+          <span>⌘</span> GitHub
+        </a>
+        <a href="mailto:iamhu82@gmail.com">
+          <span>✉</span> iamhu82@gmail.com
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <div>© 2026 CCIBB Project · Private Beta</div>
+      <div class="powered">Charting powered by TradingView (planned)</div>
+    </footer>
+  </div>
+</body>
+</html>
